@@ -2,6 +2,8 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useState, useEffect } from 'react'
 import { signUp, signIn, emailOtp, getAuthErrorMessage } from '@/lib/auth'
 import { apiFetch, apiFetchJson } from '@/lib/api'
+import { isDisposableEmail, isPasswordSecure } from '@/lib/validation'
+import { PasswordRequirementsPopover } from '@/components/ui/password-requirements'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -46,6 +48,7 @@ function RegisterPage() {
   const [email, setEmail] = useState(params.get('email') || '')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [passwordReqOpen, setPasswordReqOpen] = useState(false)
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
@@ -221,8 +224,13 @@ function RegisterPage() {
     e.preventDefault()
     setError('')
 
-    if (password.length < 8) {
-      setError(t('register.error.passwordLength'))
+    if (isDisposableEmail(email)) {
+      setError(t('validation.disposableEmail'))
+      return
+    }
+
+    if (!isPasswordSecure(password)) {
+      setError(t('validation.passwordWeak'))
       return
     }
 
@@ -587,16 +595,24 @@ function RegisterPage() {
                           {t('register.password')}
                         </Label>
                         <div className="relative">
-                          <Input
-                            id="password"
-                            type={showPassword ? 'text' : 'password'}
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            className="w-full rounded-none border-0 border-b-2 border-gray-700 bg-transparent pb-3 text-white placeholder-gray-500 shadow-none outline-none transition-colors focus:border-amber-500 focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0"
-                            placeholder={t('register.passwordPlaceholder')}
-                            required
-                            minLength={8}
-                          />
+                          <PasswordRequirementsPopover
+                            password={password}
+                            open={passwordReqOpen}
+                            onOpenChange={setPasswordReqOpen}
+                          >
+                            <Input
+                              id="password"
+                              type={showPassword ? 'text' : 'password'}
+                              value={password}
+                              onChange={(e) => setPassword(e.target.value)}
+                              onFocus={() => setPasswordReqOpen(true)}
+                              onBlur={() => setTimeout(() => setPasswordReqOpen(false), 150)}
+                              className="w-full rounded-none border-0 border-b-2 border-gray-700 bg-transparent pb-3 text-white placeholder-gray-500 shadow-none outline-none transition-colors focus:border-amber-500 focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                              placeholder={t('register.passwordPlaceholder')}
+                              required
+                              minLength={8}
+                            />
+                          </PasswordRequirementsPopover>
                           <button
                             type="button"
                             onClick={() => setShowPassword(!showPassword)}

@@ -9,6 +9,7 @@ import * as schema from '../db/schema'
 import { eq, and, lt } from 'drizzle-orm'
 import { sendOTPEmail } from './email'
 import { decryptTwoFactor, encryptTwoFactor } from './encryption'
+import { getClientIp } from './security'
 
 // Models that hold sensitive 2FA data
 const TWO_FACTOR_MODELS = new Set(['twoFactor', 'two_factors'])
@@ -242,6 +243,10 @@ export const auth = betterAuth({
         type: 'string',
         required: false,
       },
+      createdIp: {
+        type: 'string',
+        required: false,
+      },
     },
   },
 
@@ -270,6 +275,12 @@ export const auth = betterAuth({
     },
     user: {
       create: {
+        before: async (user, context) => {
+          const headers = context?.request?.headers as Headers | undefined
+          const ip = headers ? getClientIp(headers) : '127.0.0.1'
+          user.createdIp = ip
+          return { data: user }
+        },
         after: async (user) => {
           // Parse name into first_name and last_name
           if (user.name) {

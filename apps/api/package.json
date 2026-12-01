@@ -27,6 +27,7 @@
     "@taskdashboard/types": "workspace:*",
     "@taskdashboard/utils": "workspace:*",
     "better-auth": "^1.6.23",
+    "disposable-email-domains": "^1.0.62",
     "dotenv": "^17.4.2",
     "drizzle-orm": "^0.45.2",
     "hono": "^4.12.28",

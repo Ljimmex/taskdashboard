@@ -2660,5 +2660,19 @@
       "cancel": "Cancel",
       "save_button": "Save Changes"
     }
+  },
+  "validation": {
+    "passwordForbidden": "Password contains a forbidden phrase and cannot be used",
+    "disposableEmail": "Disposable or temporary email addresses are not allowed",
+    "passwordWeak": "Password does not meet all security requirements"
+  },
+  "passwordRequirements": {
+    "title": "Password requirements",
+    "length": "At least 8 characters",
+    "uppercase": "One uppercase letter",
+    "lowercase": "One lowercase letter",
+    "number": "One number",
+    "special": "One special character",
+    "forbidden": "No forbidden SQL phrases"
   }
 }

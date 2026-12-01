@@ -2611,5 +2611,19 @@
     "google_help": "Pomoc Google Calendar",
     "apple_iphone": "Apple Calendar (iPhone)",
     "apple_mac": "Apple Calendar (Mac)"
+  },
+  "validation": {
+    "passwordForbidden": "Hasło zawiera zabronioną frazę i nie może zostać użyte",
+    "disposableEmail": "Jednorazowe lub tymczasowe adresy email nie są dozwolone",
+    "passwordWeak": "Hasło nie spełnia wszystkich wymagań bezpieczeństwa"
+  },
+  "passwordRequirements": {
+    "title": "Wymagania dotyczące hasła",
+    "length": "Co najmniej 8 znaków",
+    "uppercase": "Jedna wielka litera",
+    "lowercase": "Jedna mała litera",
+    "number": "Jedna cyfra",
+    "special": "Jeden znak specjalny",
+    "forbidden": "Brak zabronionych fraz SQL"
   }
 }

@@ -1,10 +1,10 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { zValidator } from '@hono/zod-validator'
-import { eq, desc } from 'drizzle-orm'
+import { eq, desc, gt, sql, and } from 'drizzle-orm'
 import { db } from '@/db'
 import { auth } from '@/lib/auth'
-import { subscriptions, invoices } from '@/db/schema/subscriptions'
+import { subscriptions, invoices, billingCheckoutLogs } from '@/db/schema/subscriptions'
 import { getUserWorkspaceRole } from '@/modules/workspaces/routes'
 import { canManageWorkspaceSettings } from '@/lib/permissions'
 import {
@@ -21,6 +21,7 @@ import {
   logWebhookEvent,
 } from './service'
 import type { SubscriptionPlan } from '@/lib/plans'
+import { getClientIp } from '@/lib/security'
 
 const billingRoutes = new Hono()
 
@@ -44,6 +45,26 @@ billingRoutes.post('/checkout', zValidator('json', checkoutSchema), async (c) =>
   const body = c.req.valid('json')
   const { workspaceId, plan, billingPeriod, seats, successUrl } = body
 
+  // Limit paid-plan checkouts to one per IP address every 30 days.
+  const ip = getClientIp(c.req.raw.headers)
+  const recentCheckout = await db
+    .select({ id: billingCheckoutLogs.id })
+    .from(billingCheckoutLogs)
+    .where(
+      and(
+        eq(billingCheckoutLogs.ipAddress, ip),
+        gt(billingCheckoutLogs.createdAt, sql`now() - interval '30 days'`)
+      )
+    )
+    .limit(1)
+
+  if (recentCheckout.length > 0) {
+    return c.json(
+      { error: 'A paid plan checkout has already been started from this IP address recently' },
+      429
+    )
+  }
+
   const workspaceRole = await getUserWorkspaceRole(session.user.id, workspaceId)
   if (!canManageWorkspaceSettings(workspaceRole)) {
     return c.json({ error: 'Only workspace owners or admins can manage billing' }, 403)
@@ -65,6 +86,13 @@ billingRoutes.post('/checkout', zValidator('json', checkoutSchema), async (c) =>
       seats,
       successUrl,
       customerEmail: session.user.email ?? workspace.billingEmail ?? '',
+    })
+
+    await db.insert(billingCheckoutLogs).values({
+      workspaceId,
+      plan,
+      billingPeriod,
+      ipAddress: ip,
     })
 
     return c.json({ data: { url: checkout.url, checkoutId: checkout.id } })

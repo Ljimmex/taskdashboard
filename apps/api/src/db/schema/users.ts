@@ -7,6 +7,7 @@ import {
   pgEnum,
   pgPolicy,
   jsonb,
+  index,
 } from 'drizzle-orm/pg-core'
 import { sql } from 'drizzle-orm'
 
@@ -51,6 +52,7 @@ export const users = pgTable(
     timezone: varchar('timezone', { length: 100 }),
     role: userRoleEnum('role').default('member').notNull(),
     status: userStatusEnum('status').default('pending').notNull(),
+    createdIp: varchar('created_ip', { length: 45 }),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     lastActiveAt: timestamp('last_active_at'),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
@@ -78,7 +80,8 @@ export const users = pgTable(
       }>()
       .default({}),
   },
-  (_table) => [
+  (table) => [
+    index('users_created_ip_idx').on(table.createdIp),
     pgPolicy('Users can view own profile', {
       for: 'select',
       using: sql`auth.uid()::text = id`,

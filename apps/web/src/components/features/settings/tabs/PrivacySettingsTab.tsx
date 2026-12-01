@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { useSession } from '@/lib/auth'
 import { authClient } from '@/lib/auth'
 import { apiFetch } from '@/lib/api'
+import { isPasswordSecure } from '@/lib/validation'
+import { PasswordRequirementsPopover } from '@/components/ui/password-requirements'
 import { Laptop, Shield, Phone, XCircle, Loader2 } from 'lucide-react'
 import { UAParser } from 'ua-parser-js'
 import { countryCodes } from '@/constants/countryCodes'
@@ -23,6 +25,7 @@ export function PrivacySettingsTab() {
   // UI States
   const [isChangingPassword, setIsChangingPassword] = useState(false)
   const [passwordForm, setPasswordForm] = useState({ current: '', new: '', confirm: '' })
+  const [passwordReqOpen, setPasswordReqOpen] = useState(false)
   const [showPasswordForm, setShowPasswordForm] = useState(false)
 
   const [isChangingEmail, setIsChangingEmail] = useState(false)
@@ -111,6 +114,10 @@ export function PrivacySettingsTab() {
     e.preventDefault()
     if (passwordForm.new !== passwordForm.confirm) {
       alert("New passwords don't match")
+      return
+    }
+    if (!isPasswordSecure(passwordForm.new)) {
+      alert(t('validation.passwordWeak'))
       return
     }
     setIsChangingPassword(true)
@@ -331,13 +338,23 @@ export function PrivacySettingsTab() {
                   className="w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-bg-input)] px-4 py-2 text-sm text-[var(--app-text-primary)] outline-none transition-colors focus:border-[var(--app-accent)]"
                 />
                 <div className="grid grid-cols-2 gap-3">
-                  <input
-                    type="password"
-                    placeholder={t('settings.privacy.newPassword')}
-                    value={passwordForm.new}
-                    onChange={(e) => setPasswordForm({ ...passwordForm, new: e.target.value })}
-                    className="w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-bg-input)] px-4 py-2 text-sm text-[var(--app-text-primary)] outline-none transition-colors focus:border-[var(--app-accent)]"
-                  />
+                  <PasswordRequirementsPopover
+                    password={passwordForm.new}
+                    open={passwordReqOpen}
+                    onOpenChange={setPasswordReqOpen}
+                    side="right"
+                    align="start"
+                  >
+                    <input
+                      type="password"
+                      placeholder={t('settings.privacy.newPassword')}
+                      value={passwordForm.new}
+                      onChange={(e) => setPasswordForm({ ...passwordForm, new: e.target.value })}
+                      onFocus={() => setPasswordReqOpen(true)}
+                      onBlur={() => setTimeout(() => setPasswordReqOpen(false), 150)}
+                      className="w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-bg-input)] px-4 py-2 text-sm text-[var(--app-text-primary)] outline-none transition-colors focus:border-[var(--app-accent)]"
+                    />
+                  </PasswordRequirementsPopover>
                   <input
                     type="password"
                     placeholder={t('settings.privacy.confirmNewPassword')}

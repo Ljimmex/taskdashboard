@@ -8,6 +8,7 @@ import {
   pgEnum,
   boolean,
   pgPolicy,
+  index,
 } from 'drizzle-orm/pg-core'
 import { relations, sql } from 'drizzle-orm'
 import { workspaces } from './workspaces'
@@ -219,6 +220,27 @@ export const webhookLogs = pgTable(
 )
 
 // =============================================================================
+// BILLING CHECKOUT LOGS
+// =============================================================================
+
+export const billingCheckoutLogs = pgTable(
+  'billing_checkout_logs',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    workspaceId: text('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    plan: varchar('plan', { length: 50 }).notNull(),
+    billingPeriod: varchar('billing_period', { length: 20 }).notNull(),
+    ipAddress: varchar('ip_address', { length: 45 }).notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [index('billing_checkout_logs_ip_created_idx').on(table.ipAddress, table.createdAt)]
+)
+
+// =============================================================================
 // RELATIONS
 // =============================================================================
 
@@ -263,3 +285,5 @@ export type Invoice = typeof invoices.$inferSelect
 export type NewInvoice = typeof invoices.$inferInsert
 export type WebhookLog = typeof webhookLogs.$inferSelect
 export type NewWebhookLog = typeof webhookLogs.$inferInsert
+export type BillingCheckoutLog = typeof billingCheckoutLogs.$inferSelect
+export type NewBillingCheckoutLog = typeof billingCheckoutLogs.$inferInsert
